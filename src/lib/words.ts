@@ -1,5 +1,7 @@
 import { tri } from "./model";
 export const words = {
+  useDarkTheme: tri("Switch to dark theme", "අඳුරු තේමාවට මාරු වන්න", "இருண்ட தோற்றத்திற்கு மாறவும்"),
+  useLightTheme: tri("Switch to light theme", "එළි තේමාවට මාරු වන්න", "ஒளிர் தோற்றத்திற்கு மாறவும்"),
   brand: tri("Form assistant", "පෝරම සහායක", "படிவ உதவியாளர்"),
   title: tri(
     "Understand your form.",

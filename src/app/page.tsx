@@ -24,6 +24,7 @@ import { type Guide, type Lang, limit, signature } from "../lib/model";
 import { words, type Key } from "../lib/words";
 import { demo } from "../lib/demo";
 import PrivateImport from "../components/PrivateImport";
+import ThemeToggle from "../components/ThemeToggle";
 import Letter, { emptyLetter } from "../components/Letter";
 type Snip = { text: string; sources: { title: string; url: string }[] };
 type Tab = "prepare" | "guidance" | "ask" | "letter" | "review";
@@ -296,6 +297,7 @@ export default function Page() {
             GovLens <small>AI</small>
           </div>
           <div className="headTools">
+            <ThemeToggle lang={lang} />
             <Languages size={18} />
             <select
               aria-label="Language / භාෂාව / மொழி"
