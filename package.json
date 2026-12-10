@@ -1,0 +1,13 @@
+{
+  "name": "govlens-ai",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "predev": "node scripts/assets.mjs",
+    "dev": "next dev --hostname 127.0.0.1 --webpack",
+    "prebuild": "node scripts/assets.mjs",
+    "build": "next build --webpack",
+    "start": "next start --hostname 127.0.0.1",
+    "typecheck": "tsc --noEmit"
+  }
+}
