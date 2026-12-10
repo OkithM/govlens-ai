@@ -1,15 +1,37 @@
 import { PDFDocument, PDFTextField } from "pdf-lib";
-export async function pdfNames(file: File) {
+import { tri, type Guide } from "./model";
+
+export async function pdfTextFields(file: File) {
   try {
     const doc = await PDFDocument.load(await file.arrayBuffer());
-    return doc
-      .getForm()
-      .getFields()
-      .filter((f) => f instanceof PDFTextField)
-      .map((f) => f.getName());
+    const pages = doc.getPages();
+    return doc.getForm().getFields().flatMap((field) => {
+      if (!(field instanceof PDFTextField) || field.isReadOnly()) return [];
+      const widget = field.acroField.getWidgets()[0];
+      if (!widget) return [];
+      const ref = doc.context.getObjectRef(widget.dict);
+      const page = pages.find(p => p.ref === widget.P()) ??
+        (ref && doc.findPageForAnnotationRef(ref));
+      if (!page) return [];
+      const pos = widget.getRectangle();
+      return [{ name: field.getName(), page: pages.indexOf(page) + 1, x: pos.x, y: pos.y, multiline: field.isMultiline() }];
+    }).sort((a,b) => a.page-b.page || b.y-a.y || a.x-b.x);
   } catch {
     return [];
   }
+}
+export function localGuide(fields: Awaited<ReturnType<typeof pdfTextFields>>): Guide {
+  return {
+    title: tri("Fillable PDF", "පිරවිය හැකි PDF පෝරමය", "நிரப்பக்கூடிய PDF"),
+    summary: tri("Showing the PDF’s built-in text fields. Check the original pages for checkboxes, signatures, attachments and submission instructions.", "PDF පෝරමයේ ඇති පෙළ කොටස් මෙහි දැක්වේ. සලකුණු කළ යුතු කොටු, අත්සන්, ඇමුණුම් හා භාරදීමේ උපදෙස් සඳහා මුල් පිටු බලන්න.", "PDF இன் உரைப் புலங்கள் காட்டப்படுகின்றன. தேர்வுப் பெட்டிகள், கையொப்பங்கள், இணைப்புகள் மற்றும் சமர்ப்பிக்கும் வழிமுறைகளுக்கு மூலப் பக்கங்களைப் பார்க்கவும்."),
+    readable: true, attachments: [], steps: [], uncertainties: [],
+    fields: fields.map(({ name, page, multiline }) => ({
+      original: name, pdfName: name, page, label: tri(name, name, name),
+      question: tri("Enter the value for “" + name + "”", "“" + name + "” සඳහා අගය ඇතුළත් කරන්න", "“" + name + "” புலத்திற்கான விடையை உள்ளிடவும்"),
+      hint: tri("", "", ""), kind: multiline ? "multiline" : "text",
+      identity: "other", required: false, options: [],
+    })),
+  };
 }
 export async function filledForm(
   file: File,

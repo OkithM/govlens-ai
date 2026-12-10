@@ -68,6 +68,7 @@ export default function Page() {
     [drag, D] = useState(false),
     [busy, B] = useState(false),
     [error, E] = useState<Key | null>(null),
+    [localReason, setLocalReason] = useState<Key | null>(null),
     [tab, T] = useState<Tab>("prepare"),
     [idx, I] = useState(0),
     [answers, A] = useState<Record<number, string>>({}),
@@ -151,12 +152,13 @@ export default function Page() {
         new Uint8Array(await file.slice(0, 8).arrayBuffer()),
       );
       if (!mime) throw Error("invalid");
-      const keys =
-        mime === "application/pdf"
-          ? await (await import("../lib/downloads")).pdfNames(file)
-          : [];
+      const { pdfTextFields, localGuide } = await import("../lib/downloads");
+      const fields = mime === "application/pdf" ? await pdfTextFields(file) : [];
+      const keys = fields.map(field => field.name);
       signal.throwIfAborted();
-      const result = await call(
+      let result;
+      try {
+        result = await call(
         {
           action: "analyze",
           consent: true,
@@ -164,7 +166,14 @@ export default function Page() {
           pdfNames: keys,
         },
         signal,
-      );
+        );
+      } catch (failure) {
+        signal.throwIfAborted();
+        const reason = errorKey(failure);
+        if (!fields.length || !["overload", "connection", "quota", "provider", "key", "unknownModel", "incomplete"].includes(reason)) throw failure;
+        result = { guide: localGuide(fields) };
+        setLocalReason(reason);
+      }
       if (!result.guide?.readable) throw Error("incomplete");
       N(keys);
       G(result.guide);
@@ -476,6 +485,12 @@ export default function Page() {
                 <progress value={count} max={g.fields.length || 1} />
               </div>
             </section>
+            {localReason && file && (
+              <div className="alert" role="status">
+                <p>{t(localReason)} {t("localFields")}</p>
+                <button className="secondary" onClick={() => show(file.slice(0, file.size, "application/pdf"), "original-blank")}>{t("viewBlank")}</button>
+              </div>
+            )}
             <div className="workGrid">
               <nav aria-label={t("brand")}>
                 {tabs.map(([k, Icon]) => (
@@ -604,7 +619,7 @@ export default function Page() {
                             </div>
                           ))
                         ) : (
-                          <p>{t("noEvidence")}</p>
+                          <p>{localReason ? g.summary[lang] : t("noEvidence")}</p>
                         )}
                       </section>
                     ))}

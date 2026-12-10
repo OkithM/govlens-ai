@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
 import { guide, languages, limit, signature } from "../../../lib/model";
 export const runtime = "nodejs";
@@ -95,15 +96,16 @@ export async function POST(req: NextRequest) {
     if (p.search) tools = [{ google_search: {} }];
   }
   try {
-    const res = await fetch(
+    const signal = AbortSignal.any([req.signal, AbortSignal.timeout(115000)]);
+    const generate = (target: string) => fetch(
       "https://generativelanguage.googleapis.com/v1beta/models/" +
-        encodeURIComponent(model) +
+        encodeURIComponent(target) +
         ":generateContent",
       {
         method: "POST",
         headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
         cache: "no-store",
-        signal: AbortSignal.any([req.signal, AbortSignal.timeout(115000)]),
+        signal,
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
           contents: [{ role: "user", parts }],
@@ -112,6 +114,14 @@ export async function POST(req: NextRequest) {
         }),
       },
     );
+    let res = await generate(model);
+    if ([502, 503, 504].includes(res.status)) {
+      await res.body?.cancel();
+      await delay(1000 + Math.random() * 500, undefined, { signal });
+      res = await generate(process.env.GEMINI_FALLBACK_MODEL || "gemini-3.5-flash-lite");
+    }
+    if ([502, 503, 504].includes(res.status)) return json({ error: "overload" }, 503);
+    if (res.status === 404) return json({ error: "unknownModel" }, 502);
     if (!res.ok)
       return json(
         {
@@ -132,8 +142,13 @@ export async function POST(req: NextRequest) {
       .map((v: { text?: string }) => v.text || "")
       .join("")
       .trim();
-    if (p.action === "analyze")
-      return json({ guide: guide.parse(JSON.parse(answer)) });
+    if (p.action === "analyze") {
+      try {
+        return json({ guide: guide.parse(JSON.parse(answer)) });
+      } catch {
+        return json({ error: "incomplete" }, 422);
+      }
+    }
     if (p.search) {
       const meta = c.groundingMetadata;
       const snippets = (meta?.groundingSupports || []).flatMap(
@@ -153,7 +168,9 @@ export async function POST(req: NextRequest) {
     }
     if (!answer) return json({ error: "incomplete" }, 422);
     return json({ snippets: [{ text: answer, sources: [] }] });
-  } catch {
+  } catch (err) {
+    if (err instanceof TypeError || (err instanceof Error && err.name === "TimeoutError"))
+      return json({ error: "connection" }, 503);
     return json({ error: "provider" }, 502);
   }
 }

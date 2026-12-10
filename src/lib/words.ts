@@ -159,6 +159,27 @@ export const words = {
     "ඉල්ලීම අසාර්ථක විය. සම්බන්ධතාවය හා මාදිලිය පරීක්ෂා කර නැවත උත්සාහ කරන්න.",
     "கோரிக்கையை முடிக்க இயலவில்லை. இணைப்பையும் மாதிரி அமைப்பையும் சரிபார்த்து மீண்டும் முயல்க.",
   ),
+  overload: tri(
+    "Gemini is busy. Try AI guidance again later.",
+    "Gemini සේවාව මේ මොහොතේ කාර්යබහුලයි. AI මඟපෙන්වීම පසුව නැවත උත්සාහ කරන්න.",
+    "Gemini தற்போது அதிக பயன்பாட்டில் உள்ளது. AI வழிகாட்டலைப் பிறகு முயலவும்.",
+  ),
+  connection: tri(
+    "GovLens could not reach Gemini in time. Check your internet connection and retry.",
+    "නියමිත කාලය තුළ Gemini සම්බන්ධ කරගත නොහැකි විය. අන්තර්ජාල සම්බන්ධතාවය පරීක්ෂා කර නැවත උත්සාහ කරන්න.",
+    "உரிய நேரத்தில் Gemini உடன் இணைக்க முடியவில்லை. இணைய இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.",
+  ),
+  unknownModel: tri(
+    "The configured Gemini model is unavailable for this key. Check GEMINI_MODEL in .env.local.",
+    "මෙම යතුරෙන් තෝරා ඇති Gemini මාදිලිය භාවිත කළ නොහැක. .env.local හි GEMINI_MODEL පරීක්ෂා කරන්න.",
+    "இந்தச் சாவிக்கு தேர்ந்த Gemini மாதிரி கிடைக்கவில்லை. .env.local இல் GEMINI_MODEL ஐச் சரிபார்க்கவும்.",
+  ),
+  localFields: tri(
+    "You can continue with the text fields read on this device.",
+    "මෙම උපකරණයෙන් කියවූ පෙළ කොටස් පුරවමින් ඉදිරියට යා හැක.",
+    "இச்சாதனத்தில் படிக்கப்பட்ட உரைப் புலங்களைத் தொடர்ந்து நிரப்பலாம்.",
+  ),
+  viewBlank: tri("View original form", "මුල් පෝරමය බලන්න", "மூலப் படிவத்தைப் பார்க்கவும்"),
   quota: tri(
     "Gemini's usage limit was reached. Try again later.",
     "Gemini භාවිත සීමාව ළඟා වී ඇත. පසුව උත්සාහ කරන්න.",

@@ -188,6 +188,24 @@ try {
   console.log(
     "PASS: arbitrary fillable PDF produced a downloadable original with its field populated (simulated Gemini extraction).",
   );
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("button", { name: "End session" }).click();
+  await page.unroute("**/api/assistant");
+  await page.route("**/api/assistant", r => r.fulfill({ status: 503, json: {error: "overload"} }));
+  await page.locator('input[type=file]').setInputFiles({
+    name: "blank.pdf", mimeType: "application/pdf", buffer: Buffer.from(await template.save()),
+  });
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", {name: "Read my form"}).click();
+  await page.getByRole("button", {name: "View original form"}).waitFor();
+  assert.match(await page.getByRole("status").textContent(), /Gemini is busy/);
+  await page.getByRole("textbox").fill("Local Example");
+  await page.getByRole("button", {name: "Review & download"}).last().click();
+  await page.getByRole("button", {name: "Preview filled form"}).click();
+  const localUrl = await page.getByRole("link", {name: "Download PDF"}).getAttribute("href");
+  const localBytes = await page.evaluate(async u => Array.from(new Uint8Array(await (await fetch(u)).arrayBuffer())), localUrl);
+  assert.equal((await PDFDocument.load(Uint8Array.from(localBytes))).getForm().getTextField("full_name").getText(), "Local Example");
+  console.log("PASS: provider overload opens actual PDF fields locally and preserves the entered value in the export.");
   console.log(
     "PASS: three languages, mobile layout, private PDF extraction, private image OCR, reviewed autofill, PDF, letter, checklist, cleared session, zero outbound/private POST requests.",
   );
